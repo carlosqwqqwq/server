@@ -750,6 +750,43 @@ static void test_create_table()
      !mysql_srs_lat_first("GEOGCS[\"no axis\"]"),
      "SRS definitions read latitude first");
 
+  check_table("NOT ENFORCED CHECK constraints",
+    "CREATE TABLE `ck` (\n"
+    "  `a` int DEFAULT NULL,\n"
+    "  `b` int DEFAULT NULL,\n"
+    "  `c` int DEFAULT NULL,\n"
+    "  CONSTRAINT `c1` CHECK ((`a` > 0)) /*!80016 NOT ENFORCED */,\n"
+    "  CONSTRAINT `c2` CHECK ((`b` > 0)),\n"
+    "  CONSTRAINT `c3` CHECK ((`b` < 100)) /*!80016 NOT ENFORCED */,\n"
+    "  CONSTRAINT `ck_chk_1` CHECK ((`c` <> _utf8mb4'NOT ENFORCED'))\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+    "# WARNING: NOT ENFORCED CHECK constraint `c1` of table `ck` dropped: "
+    "MariaDB enforces every CHECK constraint\n"
+    "# WARNING: NOT ENFORCED CHECK constraint `c3` of table `ck` dropped: "
+    "MariaDB enforces every CHECK constraint\n"
+    "CREATE TABLE `ck` (\n"
+    "  `a` int DEFAULT NULL,\n"
+    "  `b` int DEFAULT NULL,\n"
+    "  `c` int DEFAULT NULL,\n"
+    "  CONSTRAINT `c2` CHECK ((`b` > 0)),\n"
+    "  CONSTRAINT `ck_chk_1` CHECK ((`c` <> _utf8mb4'NOT ENFORCED'))\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+
+  check_table("the last definition dropped",
+    "CREATE TABLE `allx` (\n"
+    "  `id` int NOT NULL,\n"
+    "  PRIMARY KEY (`id`),\n"
+    "  KEY `id` (`id`) /*!80000 INVISIBLE */,\n"
+    "  CONSTRAINT `x` CHECK ((`id` > 0)) /*!80016 NOT ENFORCED */\n"
+    ") ENGINE=InnoDB",
+    "# WARNING: NOT ENFORCED CHECK constraint `x` of table `allx` dropped: "
+    "MariaDB enforces every CHECK constraint\n"
+    "CREATE TABLE `allx` (\n"
+    "  `id` int NOT NULL,\n"
+    "  PRIMARY KEY (`id`),\n"
+    "  KEY `id` (`id`) IGNORED\n"
+    ") ENGINE=InnoDB");
+
   static const char plain[]=
     "CREATE TABLE `plain` (\n"
     "  `a` int DEFAULT NULL COMMENT '/*!80023 INVISIBLE */',\n"

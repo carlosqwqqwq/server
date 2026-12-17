@@ -201,6 +201,38 @@ COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 --
+-- Table structure for table `ck`
+--
+
+DROP TABLE IF EXISTS `ck`;
+# WARNING: NOT ENFORCED CHECK constraint `c1` of table `ck` dropped: MariaDB enforces every CHECK constraint
+# WARNING: NOT ENFORCED CHECK constraint `c3` of table `ck` dropped: MariaDB enforces every CHECK constraint
+SET @saved_cs_client     = @@character_set_client;
+SET character_set_client = utf8mb4;
+CREATE TABLE `ck` (
+  `a` int DEFAULT NULL,
+  `b` int DEFAULT NULL,
+  `c` int DEFAULT NULL,
+  CONSTRAINT `c2` CHECK ((`b` > 0)),
+  CONSTRAINT `ck_chk_1` CHECK ((`c` <> _utf8mb4'NOT ENFORCED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+SET character_set_client = @saved_cs_client;
+
+--
+-- Dumping data for table `ck`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `ck` WRITE;
+ALTER TABLE `ck` DISABLE KEYS;
+INSERT INTO `ck` VALUES
+(-1,200,NULL);
+ALTER TABLE `ck` ENABLE KEYS;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
 -- Table structure for table `plain`
 --
 

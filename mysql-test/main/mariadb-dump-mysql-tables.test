@@ -25,4 +25,9 @@ open(F, "$ENV{MYSQL_TEST_DIR}/std_data/mysql_tables_dump.sql") or die;
 print grep(/^# WARNING: SRID/, <F>);
 EOF
 SELECT ST_AsText(p), ST_AsText(q) FROM cap.ax;
+
+--echo # MDEV-43850 mariadb-dump of a MySQL 8.0 or later server writes a NOT ENFORCED CHECK constraint as enforced, so the restore rejects the rows
+SELECT CONSTRAINT_NAME, CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS
+  WHERE CONSTRAINT_SCHEMA='cap' ORDER BY CONSTRAINT_NAME;
+SELECT * FROM cap.ck;
 DROP DATABASE cap;
