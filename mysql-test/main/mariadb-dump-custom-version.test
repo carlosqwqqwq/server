@@ -1,0 +1,15 @@
+--source include/not_embedded.inc
+--source include/have_innodb.inc
+
+--echo # MDEV-42992 A server version that does not start with a digit
+SELECT VERSION();
+CREATE TABLE t1 (a INT) ENGINE=MyISAM;
+INSERT INTO t1 VALUES (1);
+--exec $MYSQL_DUMP --compact test t1
+--exec $MYSQL_DUMP --system=users > $MYSQLTEST_VARDIR/tmp/users.sql
+--exec $MYSQL_DUMP --all-databases --no-data > $MYSQLTEST_VARDIR/tmp/all.sql
+--remove_file $MYSQLTEST_VARDIR/tmp/users.sql
+--remove_file $MYSQLTEST_VARDIR/tmp/all.sql
+DROP TABLE t1;
+
+--echo # End of 11.8 tests

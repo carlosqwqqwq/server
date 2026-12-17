@@ -2207,6 +2207,41 @@ err:
 } /* connect_to_db */
 
 
+/* The dialect of the source. mysql is MySQL (5.x, 8.x, 9.x, 26.x...). */
+struct Source_dialect
+{
+  bool mysql;
+};
+
+static Source_dialect source_dialect;
+
+/*
+  The version number cannot tell (MySQL 26.x reports 260700), nor can the
+  version string (--version=8.0.40 drops "MariaDB" from it), so ask in SQL:
+  only MariaDB runs the M! comment. Call once, when no result set is pending.
+*/
+static void set_source_dialect()
+{
+  MYSQL_RES *res;
+  MYSQL_ROW row;
+
+  if (mysql_query_with_error_report(mysql, &res, "SELECT 1 /*M! +1 */"))
+    die(EX_MYSQLERR, "Couldn't get the source server dialect");
+  row= mysql_fetch_row(res);
+  if (!row || !row[0])
+    die(EX_MYSQLERR, "Couldn't parse the source server dialect");
+  source_dialect.mysql= atoi(row[0]) == 1;
+  mysql_free_result(res);
+}
+
+
+/* A MariaDB source of this version or later */
+static bool mariadb_at_least(ulong version)
+{
+  return !source_dialect.mysql && mysql_get_server_version(mysql) >= version;
+}
+
+
 /*
 ** dbDisconnect -- disconnects from the host.
 */
@@ -2920,7 +2955,7 @@ static uint dump_routines_for_db(char *db)
   char       db_cl_name[MY_CS_COLLATION_NAME_SIZE];
   int        db_cl_altered= FALSE;
   // before 10.3 packages are not supported
-  uint upper_bound= mysql_get_server_version(mysql) >= 100300 ?
+  uint upper_bound= mariadb_at_least(100300) ?
                     array_elements(routine_type) : 2;
   DBUG_ENTER("dump_routines_for_db");
   DBUG_ASSERT(!(opt_compatible_mode & MASK_ANSI_QUOTES)); /* with_backticks() */
@@ -5277,8 +5312,9 @@ static int dump_all_users_roles_and_grants()
   MYSQL_RES *maria_roles= NULL;
   int result= 0;
   /* Roles added in MariaDB-10.0.5 or MySQL-8.0 */
-  my_bool maria_roles_exist= (mysql_get_server_version(mysql) >= 100005);
-  my_bool mysql_roles_exist= (mysql_get_server_version(mysql) >= 80001) && !maria_roles_exist;
+  my_bool maria_roles_exist= mariadb_at_least(100005);
+  my_bool mysql_roles_exist= source_dialect.mysql &&
+                              mysql_get_server_version(mysql) >= 80001;
 
   if (mysql_query_with_error_report(mysql, &tableres,
                                     "SELECT u.user, u.Host FROM mysql.user u "
@@ -5514,7 +5550,7 @@ static int dump_all_stats()
   prev_no_create_info= opt_no_create_info;
   opt_no_create_info= 1; /* don't overwrite recreate tables */
   /* EITS added in 10.0.1 */
-  if (mysql_get_server_version(mysql) >= 100001)
+  if (mariadb_at_least(100001))
   {
     dump_table("column_stats", "mysql", NULL, 0);
     dump_table("index_stats", "mysql", NULL, 0);
@@ -5831,6 +5867,31 @@ static my_bool include_database(const char *hash_key)
 }
 
 
+/* check database name if it's INFORMATION_SCHEMA or PERFORMANCE_SCHEMA. */
+static bool is_IS_or_PS(const char *schema_name)
+{
+  return !cmp_database(schema_name, INFORMATION_SCHEMA_DB_NAME) ||
+         !cmp_database(schema_name, PERFORMANCE_SCHEMA_DB_NAME);
+}
+
+
+/* check database name if it's SYS_SCHEMA. */
+static bool is_SyS(const char *schema_name)
+{
+  /* The sys of MySQL does not load on MariaDB */
+  return ((source_dialect.mysql ||
+           mysql_get_server_version(mysql) >= FIRST_SYS_SCHEMA_VERSION) &&
+          !cmp_database(schema_name, SYS_SCHEMA_DB_NAME));
+}
+
+
+/* The mysql database of MySQL would replace the privilege tables */
+static bool is_mysql_of_mysql(const char *schema_name)
+{
+  return source_dialect.mysql && !strcmp(schema_name, "mysql");
+}
+
+
 static int dump_all_databases()
 {
   MYSQL_ROW row;
@@ -5841,17 +5902,20 @@ static int dump_all_databases()
     return 1;
   while ((row= mysql_fetch_row(tableres)))
   {
-    if (mysql_get_server_version(mysql) >= FIRST_INFORMATION_SCHEMA_VERSION &&
-        !cmp_database(row[0], INFORMATION_SCHEMA_DB_NAME))
+    if (is_IS_or_PS(row[0]) || is_SyS(row[0]))
       continue;
-
-    if (mysql_get_server_version(mysql) >= FIRST_PERFORMANCE_SCHEMA_VERSION &&
-        !cmp_database(row[0], PERFORMANCE_SCHEMA_DB_NAME))
+    if (is_mysql_of_mysql(row[0]))
+    {
+      if (include_database(row[0]))
+      {
+        static const char msg[]= "the mysql database of a MySQL server is not "
+          "dumped; --system dumps its users, time zones and statistics";
+        fprintf(stderr, "%s: Warning: %s\n", my_progname_short, msg);
+        if (!multi_file_output)
+          print_comment(md_result_file, 0, "\n--\n-- WARNING: %s\n--\n", msg);
+      }
       continue;
-
-   if (mysql_get_server_version(mysql) >= FIRST_SYS_SCHEMA_VERSION &&
-       !cmp_database(row[0], SYS_SCHEMA_DB_NAME))
-     continue;
+    }
 
     if (include_database(row[0]))
       if (dump_all_tables_in_db(row[0]))
@@ -5869,16 +5933,7 @@ static int dump_all_databases()
     }
     while ((row= mysql_fetch_row(tableres)))
     {
-      if (mysql_get_server_version(mysql) >= FIRST_INFORMATION_SCHEMA_VERSION &&
-          !cmp_database(row[0], INFORMATION_SCHEMA_DB_NAME))
-        continue;
-
-      if (mysql_get_server_version(mysql) >= FIRST_PERFORMANCE_SCHEMA_VERSION &&
-          !cmp_database(row[0], PERFORMANCE_SCHEMA_DB_NAME))
-        continue;
-
-     if (mysql_get_server_version(mysql) >= FIRST_SYS_SCHEMA_VERSION &&
-        !cmp_database(row[0], SYS_SCHEMA_DB_NAME))
+      if (is_IS_or_PS(row[0]) || is_SyS(row[0]) || is_mysql_of_mysql(row[0]))
         continue;
 
       if (include_database(row[0]))
@@ -6487,11 +6542,7 @@ static int dump_selected_tables(char *db, char **table_names, int tables)
   end= pos;
 
   /* Can't LOCK TABLES in I_S / P_S, so don't try. */
-  if (lock_tables &&
-      !(mysql_get_server_version(mysql) >= FIRST_INFORMATION_SCHEMA_VERSION &&
-        !cmp_database(db, INFORMATION_SCHEMA_DB_NAME)) &&
-      !(mysql_get_server_version(mysql) >= FIRST_PERFORMANCE_SCHEMA_VERSION &&
-        !cmp_database(db, PERFORMANCE_SCHEMA_DB_NAME)))
+  if (lock_tables && !is_IS_or_PS(db))
   {
     if (mysql_real_query(mysql, lock_tables_query.str,
                          (ulong)lock_tables_query.length-1))
@@ -7761,6 +7812,7 @@ int main(int argc, char **argv)
     free_resources();
     exit(EX_MYSQLERR);
   }
+  set_source_dialect();
   if (!multi_file_output)
   {
     write_header(md_result_file, *argv);
@@ -7775,7 +7827,7 @@ int main(int argc, char **argv)
     init_connection_pool(opt_parallel);
 
   /* Check if the server support multi source */
-  if (mysql_get_server_version(mysql) >= 100000)
+  if (mariadb_at_least(100000))
   {
     multi_source= 2;
     have_mariadb_gtid= 1;
