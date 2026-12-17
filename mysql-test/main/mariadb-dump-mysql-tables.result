@@ -3,11 +3,15 @@ CREATE DATABASE cap;
 SELECT TABLE_NAME, COLUMN_NAME, IS_NULLABLE, EXTRA FROM information_schema.COLUMNS
 WHERE TABLE_SCHEMA='cap' ORDER BY TABLE_NAME, ORDINAL_POSITION;
 TABLE_NAME	COLUMN_NAME	IS_NULLABLE	EXTRA
+allx	id	NO	
+allx	p	NO	INVISIBLE
 ax	p	YES	
 ax	q	YES	
 ck	a	YES	
 ck	b	YES	
 ck	c	YES	
+cm	a	YES	
+cm3	a	YES	
 g	my_row_id	NO	auto_increment, INVISIBLE
 g	a	YES	
 iv	id	NO	
@@ -55,8 +59,12 @@ a	b	k,y
 4	5	6
 # MDEV-43852 mariadb-dump of a MySQL 8.0 or later server loses the SRID of a spatial column
 SELECT G_TABLE_NAME, G_GEOMETRY_COLUMN, SRID FROM information_schema.GEOMETRY_COLUMNS
-WHERE G_TABLE_SCHEMA='cap' AND G_TABLE_NAME='sr' ORDER BY G_GEOMETRY_COLUMN;
+WHERE G_TABLE_SCHEMA='cap' ORDER BY G_TABLE_NAME, G_GEOMETRY_COLUMN;
 G_TABLE_NAME	G_GEOMETRY_COLUMN	SRID
+allx	p	4326
+ax	p	4269
+ax	q	3857
+ixf	p	0
 sr	p	4326
 sr	q	0
 sr	r	4326
@@ -66,6 +74,7 @@ id	ST_SRID(p)	ST_SRID(q)	r
 # WARNING: SRID 4326 of column `p` of table `sr` is latitude first in MySQL: ST_X(), ST_Y() and WKT give its coordinates the other way round in MariaDB
 # WARNING: SRID 4326 of column `r` of table `sr` is latitude first in MySQL: ST_X(), ST_Y() and WKT give its coordinates the other way round in MariaDB
 # WARNING: SRID 4269 of column `p` of table `ax` is latitude first in MySQL: ST_X(), ST_Y() and WKT give its coordinates the other way round in MariaDB
+# WARNING: SRID 4326 of column `p` of table `allx` is latitude first in MySQL: ST_X(), ST_Y() and WKT give its coordinates the other way round in MariaDB
 SELECT ST_AsText(p), ST_AsText(q) FROM cap.ax;
 ST_AsText(p)	ST_AsText(q)
 POINT(20 10)	POINT(10 20)
@@ -78,4 +87,22 @@ ck_chk_1	`c` <> _utf8mb4'NOT ENFORCED'
 SELECT * FROM cap.ck;
 a	b	c
 -1	200	NULL
+# MDEV-43855 mariadb-dump of a MySQL 8.0 or later server: a table with the COMPRESSION option is not restored, ERROR 1911 Unknown option 'COMPRESSION'
+SELECT * FROM cap.cm;
+a
+7
+SELECT * FROM cap.cm3;
+a
+8
+SHOW CREATE TABLE cap.allx;
+Table	Create Table
+allx	CREATE TABLE `allx` (
+  `id` int(11) NOT NULL,
+  `p` point NOT NULL DEFAULT point(0,0) INVISIBLE,
+  PRIMARY KEY (`id`),
+  KEY `id` (`id`) IGNORED
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+SELECT id, ST_AsText(p) FROM cap.allx;
+id	ST_AsText(p)
+1	POINT(1 2)
 DROP DATABASE cap;

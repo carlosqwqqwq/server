@@ -857,5 +857,25 @@ void translate_mysql_create_table(const char *create, FILE *out,
     def= def_end + (def_end < defs_end);
   }
   append_mem(res, defs_end, size_t(close - defs_end));
-  append(res, close);
+
+  static const LEX_CSTRING compression= {STRING_WITH_LEN(" COMPRESSION=")};
+  static const LEX_CSTRING none= {STRING_WITH_LEN("none")};
+  const char *opt= scan_top_level(close + 1, end, [&](const char *p)
+    { return !strncmp(p, compression.str, compression.length); });
+  const char *val= opt ? opt + compression.length : NULL;
+  if (!val || (*val != '\'' && *val != '"'))
+  {
+    append(res, close);
+    return;
+  }
+  const char *val_end= skip_quoted(val);
+  size_t len= size_t(val_end - val) - 2;      /* without the quotes */
+  if (!(len == none.length &&
+        !my_strnncoll(&my_charset_latin1, (const uchar*) val + 1, len,
+                      (const uchar*) none.str, none.length)))
+    dump_warning(out, "WARNING: table option COMPRESSION=%.*s of table %s "
+                 "dropped: MariaDB has PAGE_COMPRESSED instead",
+                 int(val_end - val), val, table.c_str());
+  append_mem(res, close, size_t(opt - close));
+  append(res, val_end);
 }

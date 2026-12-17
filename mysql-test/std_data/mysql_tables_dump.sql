@@ -233,6 +233,90 @@ COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 --
+-- Table structure for table `cm`
+--
+
+DROP TABLE IF EXISTS `cm`;
+# WARNING: table option COMPRESSION='zlib' of table `cm` dropped: MariaDB has PAGE_COMPRESSED instead
+SET @saved_cs_client     = @@character_set_client;
+SET character_set_client = utf8mb4;
+CREATE TABLE `cm` (
+  `a` int DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+SET character_set_client = @saved_cs_client;
+
+--
+-- Dumping data for table `cm`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `cm` WRITE;
+ALTER TABLE `cm` DISABLE KEYS;
+INSERT INTO `cm` VALUES
+(7);
+ALTER TABLE `cm` ENABLE KEYS;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `cm3`
+--
+
+DROP TABLE IF EXISTS `cm3`;
+SET @saved_cs_client     = @@character_set_client;
+SET character_set_client = utf8mb4;
+CREATE TABLE `cm3` (
+  `a` int DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+SET character_set_client = @saved_cs_client;
+
+--
+-- Dumping data for table `cm3`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `cm3` WRITE;
+ALTER TABLE `cm3` DISABLE KEYS;
+INSERT INTO `cm3` VALUES
+(8);
+ALTER TABLE `cm3` ENABLE KEYS;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `allx`
+--
+
+DROP TABLE IF EXISTS `allx`;
+# WARNING: SRID 4326 of column `p` of table `allx` is latitude first in MySQL: ST_X(), ST_Y() and WKT give its coordinates the other way round in MariaDB
+# WARNING: NOT ENFORCED CHECK constraint `x` of table `allx` dropped: MariaDB enforces every CHECK constraint
+# WARNING: table option COMPRESSION='zlib' of table `allx` dropped: MariaDB has PAGE_COMPRESSED instead
+SET @saved_cs_client     = @@character_set_client;
+SET character_set_client = utf8mb4;
+CREATE TABLE `allx` (
+  `id` int NOT NULL,
+  `p` point REF_SYSTEM_ID=4326 NOT NULL DEFAULT (point(0,0)) INVISIBLE,
+  PRIMARY KEY (`id`),
+  KEY `id` (`id`) IGNORED
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+SET character_set_client = @saved_cs_client;
+
+--
+-- Dumping data for table `allx`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `allx` WRITE;
+ALTER TABLE `allx` DISABLE KEYS;
+INSERT INTO `allx` (`id`, `p`) VALUES (1,0xE61000000101000000000000000000F03F0000000000000040);
+ALTER TABLE `allx` ENABLE KEYS;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
 -- Table structure for table `plain`
 --
 
