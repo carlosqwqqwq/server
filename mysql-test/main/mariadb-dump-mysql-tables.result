@@ -11,6 +11,12 @@ iv	b	NO
 iv	c	NO	INVISIBLE
 iv	d	YES	INVISIBLE
 iv	e	YES	VIRTUAL GENERATED, INVISIBLE
+ix	a	YES	
+ix	b	YES	
+ix	k,y	YES	
+ixf	a	YES	
+ixf	t	YES	
+ixf	p	NO	
 plain	a	YES	
 plain	b	YES	
 SELECT * FROM cap.g;
@@ -25,4 +31,17 @@ SELECT id, a, b, c, d, e FROM cap.iv;
 id	a	b	c	d	e
 1	11	12	13	d1	2
 2	21	22	23	d2	3
+# MDEV-43851 mariadb-dump of a MySQL 8.0 or later server restores an INVISIBLE index as a visible one
+SELECT TABLE_NAME, INDEX_NAME, IGNORED FROM information_schema.STATISTICS
+WHERE TABLE_SCHEMA='cap' AND TABLE_NAME LIKE 'ix%' ORDER BY TABLE_NAME, INDEX_NAME;
+TABLE_NAME	INDEX_NAME	IGNORED
+ix	i1	YES
+ix	i2	YES
+ix	i3	NO
+ixf	ft	YES
+ixf	sp	YES
+SELECT * FROM cap.ix;
+a	b	k,y
+1	2	3
+4	5	6
 DROP DATABASE cap;
