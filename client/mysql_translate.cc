@@ -727,6 +727,20 @@ static bool translate_definition(const char *start, const char *end,
     }
     else if (kind == DEF_INDEX && lex_eq(body, "INVISIBLE"))
       repl= " IGNORED";
+    else if (kind == DEF_CONSTRAINT && lex_eq(body, "NOT ENFORCED"))
+    {
+      if (name == "CONSTRAINT")
+      {
+        const char *n= first + name.size();
+        while (n < end && *n == ' ')
+          n++;
+        name.assign(n, token_end(n, end));
+      }
+      dump_warning(out, "WARNING: NOT ENFORCED CHECK constraint %s of table "
+                   "%s dropped: MariaDB enforces every CHECK constraint",
+                   name.c_str(), table.c_str());
+      return false;
+    }
     else if (kind == DEF_COLUMN && body.length > kw_srid.length &&
              !strncmp(body.str, kw_srid.str, kw_srid.length))
     {
