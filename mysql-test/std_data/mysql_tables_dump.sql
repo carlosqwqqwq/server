@@ -1,0 +1,114 @@
+/*M!999999\- enable the sandbox mode */ 
+-- MariaDB dump 10.20-13.3.0-MariaDB, for Linux (x86_64)
+--
+-- Host: localhost    Database: cap
+-- ------------------------------------------------------
+-- Server version	26.7.0
+
+SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT;
+SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS;
+SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION;
+SET NAMES utf8mb4;
+SET @OLD_TIME_ZONE=@@TIME_ZONE;
+SET TIME_ZONE='+00:00';
+SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
+SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
+SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
+/*M!100616 SET @OLD_NOTE_VERBOSITY=@@NOTE_VERBOSITY, NOTE_VERBOSITY=0 */;
+
+--
+-- Table structure for table `g`
+--
+
+DROP TABLE IF EXISTS `g`;
+SET @saved_cs_client     = @@character_set_client;
+SET character_set_client = utf8mb4;
+CREATE TABLE `g` (
+  `my_row_id` bigint unsigned NOT NULL AUTO_INCREMENT INVISIBLE,
+  `a` int DEFAULT NULL,
+  PRIMARY KEY (`my_row_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+SET character_set_client = @saved_cs_client;
+
+--
+-- Dumping data for table `g`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `g` WRITE;
+ALTER TABLE `g` DISABLE KEYS;
+INSERT INTO `g` (`my_row_id`, `a`) VALUES (1,10),
+(2,20);
+ALTER TABLE `g` ENABLE KEYS;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `iv`
+--
+
+DROP TABLE IF EXISTS `iv`;
+# WARNING: column `b` of table `iv` is visible: an invisible NOT NULL column needs a DEFAULT in MariaDB
+SET @saved_cs_client     = @@character_set_client;
+SET character_set_client = utf8mb4;
+CREATE TABLE `iv` (
+  `id` int NOT NULL,
+  `a` int DEFAULT NULL INVISIBLE,
+  `b` int NOT NULL,
+  `c` int NOT NULL DEFAULT '3' INVISIBLE,
+  `d` varchar(10) DEFAULT NULL INVISIBLE COMMENT 'x, INVISIBLE',
+  `e` int GENERATED ALWAYS AS ((`id` + 1)) VIRTUAL INVISIBLE,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+SET character_set_client = @saved_cs_client;
+
+--
+-- Dumping data for table `iv`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `iv` WRITE;
+ALTER TABLE `iv` DISABLE KEYS;
+INSERT INTO `iv` (`id`, `a`, `b`, `c`, `d`) VALUES (1,11,12,13,'d1'),
+(2,21,22,23,'d2');
+ALTER TABLE `iv` ENABLE KEYS;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `plain`
+--
+
+DROP TABLE IF EXISTS `plain`;
+SET @saved_cs_client     = @@character_set_client;
+SET character_set_client = utf8mb4;
+CREATE TABLE `plain` (
+  `a` int DEFAULT NULL COMMENT '/*!80023 INVISIBLE */',
+  `b` text
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+SET character_set_client = @saved_cs_client;
+
+--
+-- Dumping data for table `plain`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `plain` WRITE;
+ALTER TABLE `plain` DISABLE KEYS;
+ALTER TABLE `plain` ENABLE KEYS;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+SET TIME_ZONE=@OLD_TIME_ZONE;
+
+SET SQL_MODE=@OLD_SQL_MODE;
+SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
+SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
+SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT;
+SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS;
+SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION;
+/*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;
+
+-- Dump completed
