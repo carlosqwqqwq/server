@@ -1,0 +1,13 @@
+# Restore of a mariadb-dump of a MySQL 26.7 server: std_data/mysql_tables_dump.sql
+--source include/have_innodb.inc
+--source include/not_embedded.inc
+
+--echo # MDEV-41696 mariadb-dump: INVISIBLE columns from MySQL become regular visible columns on MariaDB
+CREATE DATABASE cap;
+--exec $MYSQL cap < $MYSQL_TEST_DIR/std_data/mysql_tables_dump.sql
+SELECT TABLE_NAME, COLUMN_NAME, IS_NULLABLE, EXTRA FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA='cap' ORDER BY TABLE_NAME, ORDINAL_POSITION;
+SELECT * FROM cap.g;
+SELECT my_row_id, a FROM cap.g;
+SELECT id, a, b, c, d, e FROM cap.iv;
+DROP DATABASE cap;

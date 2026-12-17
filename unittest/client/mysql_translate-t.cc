@@ -123,6 +123,19 @@ static void check_user(const char *name, const char *user_str,
   report(name, out == expected, out);
 }
 
+/* expected is the warnings, then the statement */
+static void check_table(const char *name, const char *create,
+                        const char *expected)
+{
+  DYNAMIC_STRING res;
+  init_dynamic_string(&res, "", 256, 256);
+  std::string out= capture([&](FILE *f)
+    { translate_mysql_create_table(create, f, &res); });
+  out+= res.str;
+  dynstr_free(&res);
+  report(name, out == expected, out);
+}
+
 #define DROPPED(priv) \
   "# WARNING: dropped MySQL privilege(s) " priv \
   " (no MariaDB equivalent):@CTX@\n"
@@ -595,6 +608,75 @@ static void test_emit()
   exit(error);
 }
 
+/* Inputs are SHOW CREATE TABLE output of a MySQL 26.7.0 server */
+static void test_create_table()
+{
+  check_table("generated invisible primary key",
+    "CREATE TABLE `g` (\n"
+    "  `my_row_id` bigint unsigned NOT NULL AUTO_INCREMENT /*!80023 INVISIBLE */,\n"
+    "  `a` int DEFAULT NULL,\n"
+    "  PRIMARY KEY (`my_row_id`)\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+    "CREATE TABLE `g` (\n"
+    "  `my_row_id` bigint unsigned NOT NULL AUTO_INCREMENT INVISIBLE,\n"
+    "  `a` int DEFAULT NULL,\n"
+    "  PRIMARY KEY (`my_row_id`)\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+
+  check_table("invisible columns",
+    "CREATE TABLE `iv` (\n"
+    "  `id` int NOT NULL,\n"
+    "  `a` int DEFAULT NULL /*!80023 INVISIBLE */,\n"
+    "  `b` int NOT NULL /*!80023 INVISIBLE */,\n"
+    "  `c` int NOT NULL DEFAULT '3' /*!80023 INVISIBLE */,\n"
+    "  `d` varchar(10) DEFAULT NULL /*!80023 INVISIBLE */ COMMENT 'x, INVISIBLE',\n"
+    "  `e` int GENERATED ALWAYS AS ((`id` + 1)) VIRTUAL /*!80023 INVISIBLE */,\n"
+    "  PRIMARY KEY (`id`)\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+    "# WARNING: column `b` of table `iv` is visible: an invisible NOT NULL "
+    "column needs a DEFAULT in MariaDB\n"
+    "CREATE TABLE `iv` (\n"
+    "  `id` int NOT NULL,\n"
+    "  `a` int DEFAULT NULL INVISIBLE,\n"
+    "  `b` int NOT NULL,\n"
+    "  `c` int NOT NULL DEFAULT '3' INVISIBLE,\n"
+    "  `d` varchar(10) DEFAULT NULL INVISIBLE COMMENT 'x, INVISIBLE',\n"
+    "  `e` int GENERATED ALWAYS AS ((`id` + 1)) VIRTUAL INVISIBLE,\n"
+    "  PRIMARY KEY (`id`)\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+
+  static const char plain[]=
+    "CREATE TABLE `plain` (\n"
+    "  `a` int DEFAULT NULL COMMENT '/*!80023 INVISIBLE */',\n"
+    "  `b` text\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci";
+  check_table("a version comment in a string is kept", plain, plain);
+
+  check_table("--skip-quote-names",
+    "CREATE TABLE g (\n"
+    "  my_row_id bigint unsigned NOT NULL AUTO_INCREMENT /*!80023 INVISIBLE */,\n"
+    "  PRIMARY KEY (my_row_id)\n"
+    ") ENGINE=InnoDB",
+    "CREATE TABLE g (\n"
+    "  my_row_id bigint unsigned NOT NULL AUTO_INCREMENT INVISIBLE,\n"
+    "  PRIMARY KEY (my_row_id)\n"
+    ") ENGINE=InnoDB");
+
+  check_table("--compatible=ansi, a name ending in a backslash",
+    "CREATE TABLE \"t\" (\n"
+    "  \"a\\\" int DEFAULT '1' /*!80023 INVISIBLE */,\n"
+    "  \"b\" int DEFAULT NULL /*!80023 INVISIBLE */\n"
+    ") ENGINE=InnoDB",
+    "CREATE TABLE \"t\" (\n"
+    "  \"a\\\" int DEFAULT '1' INVISIBLE,\n"
+    "  \"b\" int DEFAULT NULL INVISIBLE\n"
+    ") ENGINE=InnoDB");
+
+  static const char unbalanced[]= "CREATE TABLE `t` (`a` int /*!80023 INVISIBLE */";
+  check_table("unbalanced text is kept", unbalanced, unbalanced);
+}
+
+
 int main(int, char **argv)
 {
   MY_INIT(argv[0]);
@@ -606,6 +688,7 @@ int main(int, char **argv)
   test_emit();
   test_role_names();
   test_roles();
+  test_create_table();
   my_end(0);
   return exit_status();
 }

@@ -599,3 +599,198 @@ void translate_mysql_create_user(const char *user_str, FILE *out,
   if (ident_incompat && !account_emitted)
     append(stmt, " ACCOUNT LOCK");
 }
+
+
+/* Translation of MySQL 8 SHOW CREATE TABLE output. */
+
+static bool ident_char(char c)
+{
+  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+         (c >= '0' && c <= '9') || c == '_' || c == '$';
+}
+
+/* The end of the first token at p: a quoted name or a word */
+static const char *token_end(const char *p, const char *end)
+{
+  if (*p == '`' || *p == '"')
+    return skip_quoted(p);
+  while (p < end && ident_char(*p))
+    p++;
+  return p;
+}
+
+/* True if [start, end) has the top-level keyword kw, which begins with a space */
+static bool def_has(const char *start, const char *end, const char *kw)
+{
+  size_t len= strlen(kw);
+  return scan_top_level(start, end, [&](const char *p)
+  {
+    return size_t(end - p) >= len && !strncmp(p, kw, len) &&
+           (p + len == end || !ident_char(p[len]));
+  }) != NULL;
+}
+
+/*
+  If p is at a version comment (an executable comment with a 5-digit
+  version), set its body and the position after it.
+*/
+static bool version_comment(const char *p, const char *end, LEX_CSTRING *body,
+                            const char **after)
+{
+  if (end - p < 12 || strncmp(p, "/*!", 3) || p[8] != ' ')
+    return false;
+  for (int i= 3; i < 8; i++)
+    if (p[i] < '0' || p[i] > '9')
+      return false;
+  for (const char *c= p + 9; c + 3 <= end; c++)
+    if (!strncmp(c, " */", 3))
+    {
+      body->str= p + 9;
+      body->length= size_t(c - body->str);
+      *after= c + 3;
+      return true;
+    }
+  return false;
+}
+
+static bool lex_eq(const LEX_CSTRING &s, const char *str)
+{
+  return s.length == strlen(str) && !memcmp(s.str, str, s.length);
+}
+
+enum Def_kind { DEF_COLUMN, DEF_INDEX, DEF_CONSTRAINT };
+
+static Def_kind def_kind(const char *p, const char *end)
+{
+  static const char *const index_words[]=
+    {"PRIMARY", "UNIQUE", "KEY", "INDEX", "FULLTEXT", "SPATIAL"};
+  if (*p == '`' || *p == '"')
+    return DEF_COLUMN;
+  size_t len= size_t(token_end(p, end) - p);
+  for (const char *w : index_words)
+    if (len == strlen(w) && !strncmp(p, w, len))
+      return DEF_INDEX;
+  if ((len == 10 && !strncmp(p, "CONSTRAINT", len)) ||
+      (len == 5 && !strncmp(p, "CHECK", len)))
+    return DEF_CONSTRAINT;
+  return DEF_COLUMN;
+}
+
+/*
+  Translate one column, index or constraint definition into d. False if it
+  is dropped.
+*/
+static bool translate_definition(const char *start, const char *end,
+                                 const std::string &table, FILE *out,
+                                 std::string *d)
+{
+  const char *first= start;
+  while (first < end && my_isspace(&my_charset_latin1, *first))
+    first++;
+  Def_kind kind= def_kind(first, end);
+  std::string name(first, token_end(first, end));
+  const char *cur= start;
+
+  for (const char *p= start; p < end; )
+  {
+    LEX_CSTRING body;
+    const char *after;
+    if (*p == '\'' || *p == '"' || *p == '`')
+    {
+      p= skip_quoted(p);
+      continue;
+    }
+    if (!version_comment(p, end, &body, &after))
+    {
+      p++;
+      continue;
+    }
+    const char *repl= NULL;               /* NULL: keep the comment */
+    if (kind == DEF_COLUMN && lex_eq(body, "INVISIBLE"))
+    {
+      /* MariaDB has no invisible NOT NULL column without a default */
+      if (def_has(start, end, " NOT NULL") &&
+          !def_has(start, end, " DEFAULT") &&
+          !def_has(start, end, " AUTO_INCREMENT") &&
+          !def_has(start, end, " GENERATED"))
+      {
+        dump_warning(out, "WARNING: column %s of table %s is visible: an "
+                     "invisible NOT NULL column needs a DEFAULT in MariaDB",
+                     name.c_str(), table.c_str());
+        repl= "";
+      }
+      else
+        repl= " INVISIBLE";
+    }
+    if (repl)
+    {
+      const char *from= p > start && p[-1] == ' ' ? p - 1 : p;
+      d->append(cur, from);
+      d->append(repl);
+      cur= after;
+    }
+    p= after;
+  }
+  d->append(cur, end);
+  return true;
+}
+
+
+void translate_mysql_create_table(const char *create, FILE *out,
+                                  DYNAMIC_STRING *res)
+{
+  const char *end= create + strlen(create);
+  const char *open= NULL, *close= NULL;
+  int depth= 0;
+
+  for (const char *p= create; p < end && !close; )
+  {
+    if (*p == '\'' || *p == '"' || *p == '`')
+      p= skip_quoted(p);
+    else
+    {
+      if (*p == '(' && !depth++ && !open)
+        open= p;
+      else if (*p == ')' && open && !--depth)
+        close= p;
+      p++;
+    }
+  }
+  if (!close)
+  {
+    append(res, create);
+    return;
+  }
+
+  static const LEX_CSTRING create_table= {STRING_WITH_LEN("CREATE TABLE ")};
+  const char *name= create;
+  if (!strncmp(name, create_table.str, create_table.length))
+    name+= create_table.length;
+  std::string table(name, token_end(name, open));
+
+  /* The space before the ")" goes after the last kept definition */
+  const char *defs_end= close;
+  while (defs_end > open + 1 && my_isspace(&my_charset_latin1, defs_end[-1]))
+    defs_end--;
+
+  append_mem(res, create, size_t(open + 1 - create));
+  bool any= false;
+  for (const char *def= open + 1; def < defs_end; )
+  {
+    const char *def_end= scan_top_level(def, defs_end, [](const char *p)
+                                        { return *p == ','; });
+    if (!def_end)
+      def_end= defs_end;
+    std::string d;
+    if (translate_definition(def, def_end, table, out, &d))
+    {
+      if (any)
+        append(res, ",");
+      append_mem(res, d.data(), d.size());
+      any= true;
+    }
+    def= def_end + (def_end < defs_end);
+  }
+  append_mem(res, defs_end, size_t(close - defs_end));
+  append(res, close);
+}

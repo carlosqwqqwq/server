@@ -3526,6 +3526,11 @@ static uint get_table_structure(const char *table, const char *db, char *table_t
         dynstr_append_checked(&create_table_str,
           s3_engine_ptr + sizeof(s3_engine_token) - 1);
       }
+      else if (source_dialect.mysql)
+      {
+        init_dynamic_string_checked(&create_table_str, "", 1024, 1024);
+        translate_mysql_create_table(row[1], sql_file, &create_table_str);
+      }
       if (opt_compatible_mode & 3)
       {
         fprintf(sql_file,

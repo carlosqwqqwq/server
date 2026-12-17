@@ -91,4 +91,12 @@ bool emit_mysql_grant(const Mysql_grant *g, FILE *out, const char *role_name,
 void translate_mysql_create_user(const char *user_str, FILE *out,
                                  DYNAMIC_STRING *stmt);
 
+/*
+  Translate the MySQL 8 SHOW CREATE TABLE text create into res, and print a
+  "# WARNING" for each part that changes meaning. MariaDB skips the MySQL 8
+  version comments, so their attributes are translated or dropped.
+*/
+void translate_mysql_create_table(const char *create, FILE *out,
+                                  DYNAMIC_STRING *res);
+
 #endif
