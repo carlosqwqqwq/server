@@ -10,4 +10,9 @@ SELECT TABLE_NAME, COLUMN_NAME, IS_NULLABLE, EXTRA FROM information_schema.COLUM
 SELECT * FROM cap.g;
 SELECT my_row_id, a FROM cap.g;
 SELECT id, a, b, c, d, e FROM cap.iv;
+
+--echo # MDEV-43851 mariadb-dump of a MySQL 8.0 or later server restores an INVISIBLE index as a visible one
+SELECT TABLE_NAME, INDEX_NAME, IGNORED FROM information_schema.STATISTICS
+  WHERE TABLE_SCHEMA='cap' AND TABLE_NAME LIKE 'ix%' ORDER BY TABLE_NAME, INDEX_NAME;
+SELECT * FROM cap.ix;
 DROP DATABASE cap;

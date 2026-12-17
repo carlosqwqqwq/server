@@ -78,6 +78,68 @@ COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 --
+-- Table structure for table `ix`
+--
+
+DROP TABLE IF EXISTS `ix`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ix` (
+  `a` int DEFAULT NULL,
+  `b` int DEFAULT NULL,
+  `k,y` int DEFAULT NULL,
+  UNIQUE KEY `i2` (`b`) COMMENT 'c' IGNORED,
+  KEY `i1` (`a`) IGNORED,
+  KEY `i3` (`k,y`) COMMENT 'INVISIBLE'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ix`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `ix` WRITE;
+/*!40000 ALTER TABLE `ix` DISABLE KEYS */;
+INSERT INTO `ix` VALUES
+(1,2,3),
+(4,5,6);
+/*!40000 ALTER TABLE `ix` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `ixf`
+--
+
+DROP TABLE IF EXISTS `ixf`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ixf` (
+  `a` int DEFAULT NULL,
+  `t` text,
+  `p` point NOT NULL /*!80003 SRID 0 */,
+  SPATIAL KEY `sp` (`p`) IGNORED,
+  FULLTEXT KEY `ft` (`t`) IGNORED
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ixf`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `ixf` WRITE;
+/*!40000 ALTER TABLE `ixf` DISABLE KEYS */;
+INSERT INTO `ixf` VALUES
+(1,'x',0x000000000101000000000000000000F03F0000000000000040);
+/*!40000 ALTER TABLE `ixf` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
 -- Table structure for table `plain`
 --
 

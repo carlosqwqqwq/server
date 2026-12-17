@@ -645,6 +645,36 @@ static void test_create_table()
     "  PRIMARY KEY (`id`)\n"
     ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
 
+  check_table("invisible indexes",
+    "CREATE TABLE `ix` (\n"
+    "  `a` int DEFAULT NULL,\n"
+    "  `b` int DEFAULT NULL,\n"
+    "  `k,y` int DEFAULT NULL,\n"
+    "  UNIQUE KEY `i2` (`b`) COMMENT 'c' /*!80000 INVISIBLE */,\n"
+    "  KEY `i1` (`a`) /*!80000 INVISIBLE */,\n"
+    "  KEY `i3` (`k,y`) COMMENT 'INVISIBLE'\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+    "CREATE TABLE `ix` (\n"
+    "  `a` int DEFAULT NULL,\n"
+    "  `b` int DEFAULT NULL,\n"
+    "  `k,y` int DEFAULT NULL,\n"
+    "  UNIQUE KEY `i2` (`b`) COMMENT 'c' IGNORED,\n"
+    "  KEY `i1` (`a`) IGNORED,\n"
+    "  KEY `i3` (`k,y`) COMMENT 'INVISIBLE'\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+
+  check_table("invisible FULLTEXT and SPATIAL indexes",
+    "CREATE TABLE `ixf` (\n"
+    "  `t` text,\n"
+    "  SPATIAL KEY `sp` (`p`) /*!80000 INVISIBLE */,\n"
+    "  FULLTEXT KEY `ft` (`t`) /*!80000 INVISIBLE */\n"
+    ") ENGINE=InnoDB",
+    "CREATE TABLE `ixf` (\n"
+    "  `t` text,\n"
+    "  SPATIAL KEY `sp` (`p`) IGNORED,\n"
+    "  FULLTEXT KEY `ft` (`t`) IGNORED\n"
+    ") ENGINE=InnoDB");
+
   static const char plain[]=
     "CREATE TABLE `plain` (\n"
     "  `a` int DEFAULT NULL COMMENT '/*!80023 INVISIBLE */',\n"

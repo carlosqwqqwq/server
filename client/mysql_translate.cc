@@ -722,6 +722,8 @@ static bool translate_definition(const char *start, const char *end,
       else
         repl= " INVISIBLE";
     }
+    else if (kind == DEF_INDEX && lex_eq(body, "INVISIBLE"))
+      repl= " IGNORED";
     if (repl)
     {
       const char *from= p > start && p[-1] == ' ' ? p - 1 : p;
