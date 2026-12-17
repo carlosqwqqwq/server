@@ -676,19 +676,22 @@ static Def_kind def_kind(const char *p, const char *end)
   return DEF_COLUMN;
 }
 
+static const LEX_CSTRING kw_srid= {STRING_WITH_LEN("SRID ")};
+
 /*
   Translate one column, index or constraint definition into d. False if it
   is dropped.
 */
 static bool translate_definition(const char *start, const char *end,
                                  const std::string &table, FILE *out,
-                                 std::string *d)
+                                 std::string *d, bool (*lat_first)(ulong))
 {
   const char *first= start;
   while (first < end && my_isspace(&my_charset_latin1, *first))
     first++;
   Def_kind kind= def_kind(first, end);
   std::string name(first, token_end(first, end));
+  std::string srid;
   const char *cur= start;
 
   for (const char *p= start; p < end; )
@@ -724,6 +727,13 @@ static bool translate_definition(const char *start, const char *end,
     }
     else if (kind == DEF_INDEX && lex_eq(body, "INVISIBLE"))
       repl= " IGNORED";
+    else if (kind == DEF_COLUMN && body.length > kw_srid.length &&
+             !strncmp(body.str, kw_srid.str, kw_srid.length))
+    {
+      /* REF_SYSTEM_ID must follow the type, MySQL puts SRID after NOT NULL */
+      srid.assign(body.str + kw_srid.length, body.length - kw_srid.length);
+      repl= "";
+    }
     if (repl)
     {
       const char *from= p > start && p[-1] == ' ' ? p - 1 : p;
@@ -734,12 +744,51 @@ static bool translate_definition(const char *start, const char *end,
     p= after;
   }
   d->append(cur, end);
+  if (!srid.empty())
+  {
+    const char *type= token_end(first, end);
+    while (type < end && *type == ' ')
+      type++;
+    size_t pos= size_t(token_end(type, end) - start);
+    /* MariaDB takes a signed INT, MySQL any 32-bit unsigned */
+    if (srid.size() <= 10 &&
+        srid.find_first_not_of("0123456789") == std::string::npos &&
+        strtoull(srid.c_str(), NULL, 10) <= INT_MAX32 &&
+        pos <= d->size() && !d->compare(0, pos, start, pos))
+    {
+      d->insert(pos, " REF_SYSTEM_ID=" + srid);
+      if (lat_first && lat_first(strtoul(srid.c_str(), NULL, 10)))
+        dump_warning(out, "WARNING: SRID %s of column %s of table %s is "
+                     "latitude first in MySQL: ST_X(), ST_Y() and WKT give "
+                     "its coordinates the other way round in MariaDB",
+                     srid.c_str(), name.c_str(), table.c_str());
+    }
+    else
+      dump_warning(out, "WARNING: SRID %s of column %s of table %s dropped: "
+                   "MariaDB takes at most 2147483647", srid.c_str(),
+                   name.c_str(), table.c_str());
+  }
   return true;
 }
 
 
+bool mysql_srs_lat_first(const char *definition)
+{
+  if (strncmp(definition, "GEOGCS[", 7))
+    return false;
+  const char *axis= strstr(definition, "AXIS[");
+  const char *axis_end= axis ? strchr(axis, ']') : NULL;
+  if (!axis_end)
+    return false;
+  std::string first(axis, axis_end);
+  return first.find(",NORTH") != std::string::npos ||
+         first.find(",SOUTH") != std::string::npos;
+}
+
+
 void translate_mysql_create_table(const char *create, FILE *out,
-                                  DYNAMIC_STRING *res)
+                                  DYNAMIC_STRING *res,
+                                  bool (*lat_first)(ulong))
 {
   const char *end= create + strlen(create);
   const char *open= NULL, *close= NULL;
@@ -784,7 +833,7 @@ void translate_mysql_create_table(const char *create, FILE *out,
     if (!def_end)
       def_end= defs_end;
     std::string d;
-    if (translate_definition(def, def_end, table, out, &d))
+    if (translate_definition(def, def_end, table, out, &d, lat_first))
     {
       if (any)
         append(res, ",");

@@ -119,7 +119,7 @@ DROP TABLE IF EXISTS `ixf`;
 CREATE TABLE `ixf` (
   `a` int DEFAULT NULL,
   `t` text,
-  `p` point NOT NULL /*!80003 SRID 0 */,
+  `p` point REF_SYSTEM_ID=0 NOT NULL,
   SPATIAL KEY `sp` (`p`) IGNORED,
   FULLTEXT KEY `ft` (`t`) IGNORED
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -135,6 +135,67 @@ LOCK TABLES `ixf` WRITE;
 INSERT INTO `ixf` VALUES
 (1,'x',0x000000000101000000000000000000F03F0000000000000040);
 /*!40000 ALTER TABLE `ixf` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `sr`
+--
+
+DROP TABLE IF EXISTS `sr`;
+# WARNING: SRID 4326 of column `p` of table `sr` is latitude first in MySQL: ST_X(), ST_Y() and WKT give its coordinates the other way round in MariaDB
+# WARNING: SRID 4326 of column `r` of table `sr` is latitude first in MySQL: ST_X(), ST_Y() and WKT give its coordinates the other way round in MariaDB
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sr` (
+  `id` int NOT NULL,
+  `p` point REF_SYSTEM_ID=4326 NOT NULL,
+  `q` geometry REF_SYSTEM_ID=0 DEFAULT NULL,
+  `r` point REF_SYSTEM_ID=4326 DEFAULT NULL COMMENT 'p',
+  PRIMARY KEY (`id`),
+  SPATIAL KEY `p` (`p`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `sr`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `sr` WRITE;
+/*!40000 ALTER TABLE `sr` DISABLE KEYS */;
+INSERT INTO `sr` VALUES
+(1,0xE6100000010100000000000000000034400000000000002440,0x000000000101000000000000000000F03F0000000000000040,NULL);
+/*!40000 ALTER TABLE `sr` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `ax`
+--
+
+DROP TABLE IF EXISTS `ax`;
+# WARNING: SRID 4269 of column `p` of table `ax` is latitude first in MySQL: ST_X(), ST_Y() and WKT give its coordinates the other way round in MariaDB
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ax` (
+  `p` point REF_SYSTEM_ID=4269 DEFAULT NULL,
+  `q` point REF_SYSTEM_ID=3857 DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ax`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `ax` WRITE;
+/*!40000 ALTER TABLE `ax` DISABLE KEYS */;
+INSERT INTO `ax` VALUES
+(0xAD100000010100000000000000000034400000000000002440,0x110F0000010100000000000000000024400000000000003440);
+/*!40000 ALTER TABLE `ax` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;

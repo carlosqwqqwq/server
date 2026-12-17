@@ -125,12 +125,13 @@ static void check_user(const char *name, const char *user_str,
 
 /* expected is the warnings, then the statement */
 static void check_table(const char *name, const char *create,
-                        const char *expected)
+                        const char *expected,
+                        bool (*lat_first)(ulong)= NULL)
 {
   DYNAMIC_STRING res;
   init_dynamic_string(&res, "", 256, 256);
   std::string out= capture([&](FILE *f)
-    { translate_mysql_create_table(create, f, &res); });
+    { translate_mysql_create_table(create, f, &res, lat_first); });
   out+= res.str;
   dynstr_free(&res);
   report(name, out == expected, out);
@@ -674,6 +675,80 @@ static void test_create_table()
     "  SPATIAL KEY `sp` (`p`) IGNORED,\n"
     "  FULLTEXT KEY `ft` (`t`) IGNORED\n"
     ") ENGINE=InnoDB");
+
+  check_table("SRID",
+    "CREATE TABLE `sr` (\n"
+    "  `id` int NOT NULL,\n"
+    "  `p` point NOT NULL /*!80003 SRID 4326 */,\n"
+    "  `q` geometry /*!80003 SRID 0 */ DEFAULT NULL,\n"
+    "  `r` point /*!80003 SRID 4326 */ DEFAULT NULL COMMENT 'p',\n"
+    "  PRIMARY KEY (`id`),\n"
+    "  SPATIAL KEY `p` (`p`)\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
+    "CREATE TABLE `sr` (\n"
+    "  `id` int NOT NULL,\n"
+    "  `p` point REF_SYSTEM_ID=4326 NOT NULL,\n"
+    "  `q` geometry REF_SYSTEM_ID=0 DEFAULT NULL,\n"
+    "  `r` point REF_SYSTEM_ID=4326 DEFAULT NULL COMMENT 'p',\n"
+    "  PRIMARY KEY (`id`),\n"
+    "  SPATIAL KEY `p` (`p`)\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+
+  check_table("SRID of an invisible column",
+    "CREATE TABLE `a` (\n"
+    "  `p` point NOT NULL /*!80003 SRID 4326 */ DEFAULT (point(0,0)) /*!80023 INVISIBLE */\n"
+    ") ENGINE=InnoDB",
+    "CREATE TABLE `a` (\n"
+    "  `p` point REF_SYSTEM_ID=4326 NOT NULL DEFAULT (point(0,0)) INVISIBLE\n"
+    ") ENGINE=InnoDB");
+
+  check_table("SRID above INT_MAX32",
+    "CREATE TABLE `b` (\n"
+    "  `p` point /*!80003 SRID 2147483647 */ DEFAULT NULL,\n"
+    "  `q` point /*!80003 SRID 2147483648 */ DEFAULT NULL\n"
+    ") ENGINE=InnoDB",
+    "# WARNING: SRID 2147483648 of column `q` of table `b` dropped: "
+    "MariaDB takes at most 2147483647\n"
+    "CREATE TABLE `b` (\n"
+    "  `p` point REF_SYSTEM_ID=2147483647 DEFAULT NULL,\n"
+    "  `q` point DEFAULT NULL\n"
+    ") ENGINE=InnoDB");
+
+  check_table("SRID with no type before it",
+    "CREATE TABLE `m` (\n"
+    "  `p` /*!80003 SRID 1 */\n"
+    ") ENGINE=InnoDB",
+    "# WARNING: SRID 1 of column `p` of table `m` dropped: "
+    "MariaDB takes at most 2147483647\n"
+    "CREATE TABLE `m` (\n"
+    "  `p`\n"
+    ") ENGINE=InnoDB");
+
+  check_table("SRID read latitude first",
+    "CREATE TABLE `ax` (\n"
+    "  `p` point NOT NULL /*!80003 SRID 4326 */,\n"
+    "  `q` point /*!80003 SRID 3857 */ DEFAULT NULL\n"
+    ") ENGINE=InnoDB",
+    "# WARNING: SRID 4326 of column `p` of table `ax` is latitude first in "
+    "MySQL: ST_X(), ST_Y() and WKT give its coordinates the other way round "
+    "in MariaDB\n"
+    "CREATE TABLE `ax` (\n"
+    "  `p` point REF_SYSTEM_ID=4326 NOT NULL,\n"
+    "  `q` point REF_SYSTEM_ID=3857 DEFAULT NULL\n"
+    ") ENGINE=InnoDB",
+    [](ulong srid) { return srid == 4326; });
+
+  ok(mysql_srs_lat_first("GEOGCS[\"WGS 84\",DATUM[\"World Geodetic System "
+       "1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM["
+       "\"Greenwich\",0],UNIT[\"degree\",0.017453292519943278],AXIS["
+       "\"Lat\",NORTH],AXIS[\"Lon\",EAST],AUTHORITY[\"EPSG\",\"4326\"]]") &&
+     !mysql_srs_lat_first("GEOGCS[\"RGSPM06 (lon-lat)\",DATUM[\"x\"],AXIS["
+       "\"Lon\",EAST],AXIS[\"Lat\",NORTH]]") &&
+     !mysql_srs_lat_first("PROJCS[\"WGS 84 / Pseudo-Mercator\",GEOGCS["
+       "\"WGS 84\",AXIS[\"Lat\",NORTH],AXIS[\"Lon\",EAST]],AXIS["
+       "\"X\",EAST],AXIS[\"Y\",NORTH]]") &&
+     !mysql_srs_lat_first("GEOGCS[\"no axis\"]"),
+     "SRS definitions read latitude first");
 
   static const char plain[]=
     "CREATE TABLE `plain` (\n"
