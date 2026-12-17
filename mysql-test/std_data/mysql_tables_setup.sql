@@ -1,0 +1,56 @@
+-- Test fixture: MySQL 8.0+ tables whose SHOW CREATE TABLE has MySQL 8
+-- version comments or options, for mariadb-dump-mysql-tables.
+--
+--   1. mysql -uroot < mysql_tables_setup.sql   (on MySQL 8.0.23+)
+--   2. ./client/mariadb-dump --plugin-dir=$BUILD/libmariadb -uroot \
+--        --skip-dump-date cap g iv ix ixf sr ax ck cm cm3 allx plain \
+--        > mysql_tables_dump.sql
+--   3. Set the "-- Host:" line to "localhost" and commit the dump.
+
+DROP DATABASE IF EXISTS cap;
+CREATE DATABASE cap;
+USE cap;
+
+SET sql_generate_invisible_primary_key=1;
+CREATE TABLE g (a INT);
+SET sql_generate_invisible_primary_key=0;
+INSERT INTO g (a) VALUES (10),(20);
+
+CREATE TABLE iv (id INT PRIMARY KEY, a INT INVISIBLE, b INT NOT NULL INVISIBLE,
+  c INT NOT NULL DEFAULT 3 INVISIBLE, d VARCHAR(10) INVISIBLE COMMENT 'x, INVISIBLE',
+  e INT GENERATED ALWAYS AS (id+1) VIRTUAL INVISIBLE);
+INSERT INTO iv (id,a,b,c,d) VALUES (1,11,12,13,'d1'),(2,21,22,23,'d2');
+
+CREATE TABLE ix (a INT, b INT, `k,y` INT, KEY i1 (a) INVISIBLE,
+  UNIQUE KEY i2 (b) INVISIBLE COMMENT 'c', KEY i3 (`k,y`) COMMENT 'INVISIBLE');
+INSERT INTO ix VALUES (1,2,3),(4,5,6);
+
+CREATE TABLE ixf (a INT, t TEXT, p POINT NOT NULL SRID 0,
+  FULLTEXT KEY ft (t) INVISIBLE, SPATIAL KEY sp (p) INVISIBLE);
+INSERT INTO ixf VALUES (1,'x',POINT(1,2));
+
+CREATE TABLE sr (id INT PRIMARY KEY, p POINT NOT NULL SRID 4326, q GEOMETRY SRID 0,
+  r POINT SRID 4326 DEFAULT NULL COMMENT 'p', SPATIAL KEY (p));
+INSERT INTO sr VALUES (1, ST_GeomFromText('POINT(10 20)',4326),
+  ST_GeomFromText('POINT(1 2)'), NULL);
+
+CREATE TABLE ax (p POINT SRID 4269, q POINT SRID 3857);
+INSERT INTO ax VALUES (ST_GeomFromText('POINT(10 20)', 4269),
+  ST_GeomFromText('POINT(10 20)', 3857));
+
+CREATE TABLE ck (a INT, b INT, CONSTRAINT c1 CHECK (a>0) NOT ENFORCED,
+  CONSTRAINT c2 CHECK (b>0), CONSTRAINT c3 CHECK (b<100) NOT ENFORCED,
+  c INT CHECK (c<>'NOT ENFORCED'));
+INSERT INTO ck VALUES (-1, 200, NULL);
+
+CREATE TABLE cm (a INT) COMPRESSION='zlib';
+INSERT INTO cm VALUES (7);
+CREATE TABLE cm3 (a INT) COMPRESSION='None';
+INSERT INTO cm3 VALUES (8);
+
+CREATE TABLE allx (id INT PRIMARY KEY,
+  p POINT NOT NULL SRID 4326 INVISIBLE DEFAULT (POINT(0,0)),
+  CONSTRAINT x CHECK (id>0) NOT ENFORCED, KEY (id) INVISIBLE) COMPRESSION='zlib';
+INSERT INTO allx (id, p) VALUES (1, ST_SRID(POINT(1,2),4326));
+
+CREATE TABLE plain (a INT DEFAULT NULL COMMENT '/*!80023 INVISIBLE */', b TEXT);

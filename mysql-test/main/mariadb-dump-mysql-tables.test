@@ -18,7 +18,7 @@ SELECT * FROM cap.ix;
 
 --echo # MDEV-43852 mariadb-dump of a MySQL 8.0 or later server loses the SRID of a spatial column
 SELECT G_TABLE_NAME, G_GEOMETRY_COLUMN, SRID FROM information_schema.GEOMETRY_COLUMNS
-  WHERE G_TABLE_SCHEMA='cap' AND G_TABLE_NAME='sr' ORDER BY G_GEOMETRY_COLUMN;
+  WHERE G_TABLE_SCHEMA='cap' ORDER BY G_TABLE_NAME, G_GEOMETRY_COLUMN;
 SELECT id, ST_SRID(p), ST_SRID(q), r FROM cap.sr;
 --perl
 open(F, "$ENV{MYSQL_TEST_DIR}/std_data/mysql_tables_dump.sql") or die;
@@ -30,4 +30,10 @@ SELECT ST_AsText(p), ST_AsText(q) FROM cap.ax;
 SELECT CONSTRAINT_NAME, CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS
   WHERE CONSTRAINT_SCHEMA='cap' ORDER BY CONSTRAINT_NAME;
 SELECT * FROM cap.ck;
+
+--echo # MDEV-43855 mariadb-dump of a MySQL 8.0 or later server: a table with the COMPRESSION option is not restored, ERROR 1911 Unknown option 'COMPRESSION'
+SELECT * FROM cap.cm;
+SELECT * FROM cap.cm3;
+SHOW CREATE TABLE cap.allx;
+SELECT id, ST_AsText(p) FROM cap.allx;
 DROP DATABASE cap;

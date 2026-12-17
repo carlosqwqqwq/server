@@ -787,6 +787,33 @@ static void test_create_table()
     "  KEY `id` (`id`) IGNORED\n"
     ") ENGINE=InnoDB");
 
+  check_table("COMPRESSION",
+    "CREATE TABLE `cm2` (\n"
+    "  `a` int DEFAULT NULL\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci "
+    "ROW_FORMAT=DYNAMIC COMPRESSION='lz4' COMMENT='COMPRESSION=x'",
+    "# WARNING: table option COMPRESSION='lz4' of table `cm2` dropped: "
+    "MariaDB has PAGE_COMPRESSED instead\n"
+    "CREATE TABLE `cm2` (\n"
+    "  `a` int DEFAULT NULL\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci "
+    "ROW_FORMAT=DYNAMIC COMMENT='COMPRESSION=x'");
+
+  check_table("COMPRESSION='None'",
+    "CREATE TABLE `cm3` (\n"
+    "  `a` int DEFAULT NULL\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci "
+    "COMPRESSION='None'",
+    "CREATE TABLE `cm3` (\n"
+    "  `a` int DEFAULT NULL\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci");
+
+  static const char cmt[]=
+    "CREATE TABLE `t` (\n"
+    "  `a` int DEFAULT NULL\n"
+    ") ENGINE=InnoDB COMMENT=' COMPRESSION=''zlib'''";
+  check_table("COMPRESSION in a table comment is kept", cmt, cmt);
+
   static const char plain[]=
     "CREATE TABLE `plain` (\n"
     "  `a` int DEFAULT NULL COMMENT '/*!80023 INVISIBLE */',\n"
