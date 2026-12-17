@@ -4,6 +4,7 @@ VERSION()
 custom-build
 CREATE TABLE t1 (a INT) ENGINE=MyISAM;
 INSERT INTO t1 VALUES (1);
+CREATE ROLE r1;
 /*M!999999\- enable the sandbox mode */ 
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -16,5 +17,7 @@ INSERT INTO `t1` VALUES
 (1);
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+FOUND 1 /CREATE ROLE 'r1'/ in users.sql
+DROP ROLE r1;
 DROP TABLE t1;
 # End of 11.8 tests
