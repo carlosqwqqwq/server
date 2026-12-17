@@ -1834,12 +1834,34 @@ static void restore_cs_variables(FILE *sql_file)
 }
 
 
+/*
+  The dialect of the source. mysql is MySQL (5.x, 8.x, 9.x, 26.x...): the
+  output of its SHOW GRANTS and SHOW CREATE USER goes through the translators,
+  as MariaDB rejects some of it. Its import needs MariaDB 11.8+, and 13.1.1+
+  for a partial revoke (DENY). mysql_roles (MySQL 8+) and maria_roles
+  (MariaDB 10.0.5+): the source has roles.
+*/
+struct Source_dialect
+{
+  bool mysql, mysql_roles, maria_roles;
+};
+
+static Source_dialect source_dialect;
+
+
 static void switch_sql_mode(FILE *sql_file, const char *sql_mode)
 {
+  std::string mysql_mode;
+  /* MySQL has fractional seconds since 5.6.4 */
+  if (source_dialect.mysql && mysql_get_server_version(mysql) >= 50604)
+  {
+    mysql_mode= translate_mysql_sql_mode(sql_mode);
+    sql_mode= mysql_mode.c_str();
+  }
   fprintf(sql_file,
           "/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;\n"
           "/*!50003 SET sql_mode              = '%s' */ ;\n",
-          (const char *) sql_mode);
+          sql_mode);
 }
 
 
@@ -2208,20 +2230,6 @@ err:
   DBUG_RETURN(NULL);
 } /* connect_to_db */
 
-
-/*
-  The dialect of the source. mysql is MySQL (5.x, 8.x, 9.x, 26.x...): the
-  output of its SHOW GRANTS and SHOW CREATE USER goes through the translators,
-  as MariaDB rejects some of it. Its import needs MariaDB 11.8+, and 13.1.1+
-  for a partial revoke (DENY). mysql_roles (MySQL 8+) and maria_roles
-  (MariaDB 10.0.5+): the source has roles.
-*/
-struct Source_dialect
-{
-  bool mysql, mysql_roles, maria_roles;
-};
-
-static Source_dialect source_dialect;
 
 /*
   The version number cannot tell (MySQL 26.x reports 260700), nor can the
