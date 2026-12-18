@@ -758,17 +758,19 @@ static bool translate_definition(const char *start, const char *end,
     p= after;
   }
   d->append(cur, end);
+  const char *type= token_end(first, end);
+  while (type < end && *type == ' ')
+    type++;
+  size_t type_pos= size_t(type - start);
+  size_t pos= size_t(token_end(type, end) - start);
+  /* The edits below need the name and type where they were */
+  bool type_kept= pos <= d->size() && !d->compare(0, pos, start, pos);
   if (!srid.empty())
   {
-    const char *type= token_end(first, end);
-    while (type < end && *type == ' ')
-      type++;
-    size_t pos= size_t(token_end(type, end) - start);
     /* MariaDB takes a signed INT, MySQL any 32-bit unsigned */
-    if (srid.size() <= 10 &&
+    if (type_kept && srid.size() <= 10 &&
         srid.find_first_not_of("0123456789") == std::string::npos &&
-        strtoull(srid.c_str(), NULL, 10) <= INT_MAX32 &&
-        pos <= d->size() && !d->compare(0, pos, start, pos))
+        strtoull(srid.c_str(), NULL, 10) <= INT_MAX32)
     {
       d->insert(pos, " REF_SYSTEM_ID=" + srid);
       if (lat_first && lat_first(strtoul(srid.c_str(), NULL, 10)))
@@ -782,6 +784,10 @@ static bool translate_definition(const char *start, const char *end,
                    "MariaDB takes at most 2147483647", srid.c_str(),
                    name.c_str(), table.c_str());
   }
+  static const LEX_CSTRING gc= {STRING_WITH_LEN("geomcollection")};
+  if (kind == DEF_COLUMN && type_kept && pos - type_pos == gc.length &&
+      !d->compare(type_pos, gc.length, gc.str))
+    d->replace(type_pos, gc.length, "geometrycollection");
   return true;
 }
 
