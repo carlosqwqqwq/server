@@ -425,6 +425,34 @@ COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 --
+-- Table structure for table `cf`
+--
+
+DROP TABLE IF EXISTS `cf`;
+SET @saved_cs_client     = @@character_set_client;
+SET character_set_client = utf8mb4;
+CREATE TABLE `cf` (
+  `a` int DEFAULT NULL,
+  `b` int NOT NULL,
+  `t` text
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+SET character_set_client = @saved_cs_client;
+
+--
+-- Dumping data for table `cf`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `cf` WRITE;
+ALTER TABLE `cf` DISABLE KEYS;
+INSERT INTO `cf` VALUES
+(1,2,'x');
+ALTER TABLE `cf` ENABLE KEYS;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
 -- Table structure for table `allx`
 --
 

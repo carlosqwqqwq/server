@@ -890,6 +890,22 @@ static void test_create_table()
 
   static const char unbalanced[]= "CREATE TABLE `t` (`a` int /*!80023 INVISIBLE */";
   check_table("unbalanced text is kept", unbalanced, unbalanced);
+
+  check_table("STORAGE and COLUMN_FORMAT",
+    "CREATE TABLE `c2` (\n"
+    "  `id` int NOT NULL /*!50606 COLUMN_FORMAT FIXED */,\n"
+    "  `j` json /*!50606 STORAGE MEMORY */ DEFAULT NULL /*!80023 INVISIBLE */,\n"
+    "  `g` point NOT NULL /*!80003 SRID 0 */ /*!50606 COLUMN_FORMAT DYNAMIC */,\n"
+    "  `t` text /*!50606 STORAGE DISK */ /*!50606 COLUMN_FORMAT DYNAMIC */,\n"
+    "  PRIMARY KEY (`id`)\n"
+    ") ENGINE=InnoDB",
+    "CREATE TABLE `c2` (\n"
+    "  `id` int NOT NULL,\n"
+    "  `j` json DEFAULT NULL INVISIBLE,\n"
+    "  `g` point REF_SYSTEM_ID=0 NOT NULL,\n"
+    "  `t` text,\n"
+    "  PRIMARY KEY (`id`)\n"
+    ") ENGINE=InnoDB");
 }
 
 
