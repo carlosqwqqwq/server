@@ -676,6 +676,44 @@ static Def_kind def_kind(const char *p, const char *end)
   return DEF_COLUMN;
 }
 
+/* The parser of a "WITH PARSER" comment body if MariaDB lacks it, else NULL */
+static const char *mysql_only_parser(const LEX_CSTRING &body)
+{
+  static const char *const parsers[]= {"ngram", "mecab"};
+  static const char with[]= "WITH PARSER ";
+  if (body.length <= sizeof(with) - 1 ||
+      strncmp(body.str, with, sizeof(with) - 1))
+    return NULL;
+  const char *n= body.str + sizeof(with) - 1;
+  size_t len= body.length - (sizeof(with) - 1);
+  if (len > 2 && (*n == '`' || *n == '"') && n[len - 1] == *n)
+  {
+    n++;
+    len-= 2;
+  }
+  for (const char *p : parsers)
+    if (len == strlen(p) && !strncmp(n, p, len))
+      return p;
+  return NULL;
+}
+
+/* The name of an index definition that starts at first */
+static std::string index_name(const char *first, const char *end)
+{
+  const char *p= token_end(first, end);
+  for (int i= 0; i < 2; i++)
+  {
+    while (p < end && *p == ' ')
+      p++;
+    const char *e= token_end(p, end);
+    if (!(e - p == 3 && !strncmp(p, "KEY", 3)) &&
+        !(e - p == 5 && !strncmp(p, "INDEX", 5)))
+      return std::string(p, e);
+    p= e;
+  }
+  return std::string();
+}
+
 static const LEX_CSTRING kw_srid= {STRING_WITH_LEN("SRID ")};
 
 /*
@@ -727,6 +765,14 @@ static bool translate_definition(const char *start, const char *end,
     }
     else if (kind == DEF_INDEX && lex_eq(body, "INVISIBLE"))
       repl= " IGNORED";
+    else if (const char *parser= kind == DEF_INDEX ? mysql_only_parser(body)
+                                                   : NULL)
+    {
+      dump_warning(out, "WARNING: parser %s of FULLTEXT index %s of table %s "
+                   "dropped: MariaDB has no such parser", parser,
+                   index_name(first, end).c_str(), table.c_str());
+      repl= "";
+    }
     else if (kind == DEF_CONSTRAINT && lex_eq(body, "NOT ENFORCED"))
     {
       if (name == "CONSTRAINT")
@@ -754,6 +800,9 @@ static bool translate_definition(const char *start, const char *end,
       d->append(cur, from);
       d->append(repl);
       cur= after;
+      /* MySQL puts a space after a comment that ends a key */
+      if (!*repl && after + 1 == end && *after == ' ')
+        cur= end;
     }
     p= after;
   }
@@ -862,6 +911,9 @@ void translate_mysql_create_table(const char *create, FILE *out,
     }
     def= def_end + (def_end < defs_end);
   }
+  /* Without the space after a comment that ends the last key */
+  while (defs_end < close && *defs_end == ' ')
+    defs_end++;
   append_mem(res, defs_end, size_t(close - defs_end));
 
   static const LEX_CSTRING compression= {STRING_WITH_LEN(" COMPRESSION=")};

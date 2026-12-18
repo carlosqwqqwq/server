@@ -28,6 +28,8 @@ ix	k,y	YES
 ixf	a	YES	
 ixf	t	YES	
 ixf	p	NO	
+ng	id	NO	
+ng	t	YES	
 plain	a	YES	
 plain	b	YES	
 sr	id	NO	
@@ -119,4 +121,16 @@ gc	CREATE TABLE `gc` (
 SELECT ST_AsText(g), ST_AsText(h), ST_SRID(h) FROM cap.gc;
 ST_AsText(g)	ST_AsText(h)	ST_SRID(h)
 GEOMETRYCOLLECTION(POINT(1 2))	GEOMETRYCOLLECTION(POINT(3 4))	0
+# MDEV-43882 mariadb-dump of a MySQL 8.0 or later server: a table with an ngram FULLTEXT index is not restored, ERROR 1128 Function 'ngram' is not defined
+SHOW CREATE TABLE cap.ng;
+Table	Create Table
+ng	CREATE TABLE `ng` (
+  `id` int(11) NOT NULL,
+  `t` text DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  FULLTEXT KEY `ft` (`t`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+SELECT * FROM cap.ng;
+id	t
+1	abc def
 DROP DATABASE cap;

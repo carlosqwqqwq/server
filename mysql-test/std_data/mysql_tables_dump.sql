@@ -200,6 +200,36 @@ COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 --
+-- Table structure for table `ng`
+--
+
+DROP TABLE IF EXISTS `ng`;
+# WARNING: parser ngram of FULLTEXT index `ft` of table `ng` dropped: MariaDB has no such parser
+SET @saved_cs_client     = @@character_set_client;
+SET character_set_client = utf8mb4;
+CREATE TABLE `ng` (
+  `id` int NOT NULL,
+  `t` text,
+  PRIMARY KEY (`id`),
+  FULLTEXT KEY `ft` (`t`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+SET character_set_client = @saved_cs_client;
+
+--
+-- Dumping data for table `ng`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `ng` WRITE;
+ALTER TABLE `ng` DISABLE KEYS;
+INSERT INTO `ng` VALUES
+(1,'abc def');
+ALTER TABLE `ng` ENABLE KEYS;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
 -- Table structure for table `ax`
 --
 
