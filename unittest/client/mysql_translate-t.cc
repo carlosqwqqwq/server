@@ -724,6 +724,20 @@ static void test_create_table()
     "  `p`\n"
     ") ENGINE=InnoDB");
 
+  check_table("GEOMCOLLECTION",
+    "CREATE TABLE `gc` (\n"
+    "  `g` geomcollection DEFAULT NULL,\n"
+    "  `h` geomcollection NOT NULL /*!80003 SRID 0 */,\n"
+    "  `geomcollection` int DEFAULT NULL,\n"
+    "  `c` varchar(20) DEFAULT 'geomcollection'\n"
+    ") ENGINE=InnoDB",
+    "CREATE TABLE `gc` (\n"
+    "  `g` geometrycollection DEFAULT NULL,\n"
+    "  `h` geometrycollection REF_SYSTEM_ID=0 NOT NULL,\n"
+    "  `geomcollection` int DEFAULT NULL,\n"
+    "  `c` varchar(20) DEFAULT 'geomcollection'\n"
+    ") ENGINE=InnoDB");
+
   check_table("SRID read latitude first",
     "CREATE TABLE `ax` (\n"
     "  `p` point NOT NULL /*!80003 SRID 4326 */,\n"

@@ -173,6 +173,33 @@ COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 --
+-- Table structure for table `gc`
+--
+
+DROP TABLE IF EXISTS `gc`;
+SET @saved_cs_client     = @@character_set_client;
+SET character_set_client = utf8mb4;
+CREATE TABLE `gc` (
+  `g` geometrycollection DEFAULT NULL,
+  `h` geometrycollection REF_SYSTEM_ID=0 NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+SET character_set_client = @saved_cs_client;
+
+--
+-- Dumping data for table `gc`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `gc` WRITE;
+ALTER TABLE `gc` DISABLE KEYS;
+INSERT INTO `gc` VALUES
+(0x000000000107000000010000000101000000000000000000F03F0000000000000040,0x00000000010700000001000000010100000000000000000008400000000000001040);
+ALTER TABLE `gc` ENABLE KEYS;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
 -- Table structure for table `ax`
 --
 

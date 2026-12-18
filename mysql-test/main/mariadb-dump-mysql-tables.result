@@ -14,6 +14,8 @@ cm	a	YES
 cm3	a	YES	
 g	my_row_id	NO	auto_increment, INVISIBLE
 g	a	YES	
+gc	g	YES	
+gc	h	NO	
 iv	id	NO	
 iv	a	YES	INVISIBLE
 iv	b	NO	
@@ -64,6 +66,8 @@ G_TABLE_NAME	G_GEOMETRY_COLUMN	SRID
 allx	p	4326
 ax	p	4269
 ax	q	3857
+gc	g	0
+gc	h	0
 ixf	p	0
 sr	p	4326
 sr	q	0
@@ -105,4 +109,14 @@ allx	CREATE TABLE `allx` (
 SELECT id, ST_AsText(p) FROM cap.allx;
 id	ST_AsText(p)
 1	POINT(1 2)
+# MDEV-43881 mariadb-dump of a MySQL 8.0 or later server: a table with a GEOMCOLLECTION column is not restored, ERROR 4161 Unknown data type
+SHOW CREATE TABLE cap.gc;
+Table	Create Table
+gc	CREATE TABLE `gc` (
+  `g` geometrycollection DEFAULT NULL,
+  `h` geometrycollection NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+SELECT ST_AsText(g), ST_AsText(h), ST_SRID(h) FROM cap.gc;
+ST_AsText(g)	ST_AsText(h)	ST_SRID(h)
+GEOMETRYCOLLECTION(POINT(1 2))	GEOMETRYCOLLECTION(POINT(3 4))	0
 DROP DATABASE cap;
