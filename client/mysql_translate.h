@@ -92,7 +92,7 @@ void translate_mysql_create_user(const char *user_str, FILE *out,
                                  DYNAMIC_STRING *stmt);
 
 /*
-  Translate the MySQL 8 SHOW CREATE TABLE text create into res, and print a
+  Translate the MySQL SHOW CREATE TABLE text create into res, and print a
   "# WARNING" for each part that changes meaning. MariaDB skips the MySQL 8
   version comments, so their attributes are translated or dropped.
   lat_first, if given, tells whether MySQL reads an SRID latitude first.

@@ -7,6 +7,9 @@ allx	id	NO
 allx	p	NO	INVISIBLE
 ax	p	YES	
 ax	q	YES	
+cf	a	YES	
+cf	b	NO	
+cf	t	YES	
 ck	a	YES	
 ck	b	YES	
 ck	c	YES	
@@ -149,4 +152,15 @@ SELECT 'rf', d FROM cap.rf UNION ALL SELECT 'rt', d FROM cap.rt;
 rf	d
 rf	2020-01-01 00:00:01
 rt	2020-01-01 00:00:00
+# MDEV-43890 mariadb-dump of a MySQL source: a table with a STORAGE or COLUMN_FORMAT column attribute is not restored, ERROR 1064
+SHOW CREATE TABLE cap.cf;
+Table	Create Table
+cf	CREATE TABLE `cf` (
+  `a` int(11) DEFAULT NULL,
+  `b` int(11) NOT NULL,
+  `t` text DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+SELECT * FROM cap.cf;
+a	b	t
+1	2	x
 DROP DATABASE cap;

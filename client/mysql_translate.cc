@@ -601,7 +601,7 @@ void translate_mysql_create_user(const char *user_str, FILE *out,
 }
 
 
-/* Translation of MySQL 8 SHOW CREATE TABLE output. */
+/* Translation of MySQL SHOW CREATE TABLE output. */
 
 static bool ident_char(char c)
 {
@@ -656,6 +656,11 @@ static bool version_comment(const char *p, const char *end, LEX_CSTRING *body,
 static bool lex_eq(const LEX_CSTRING &s, const char *str)
 {
   return s.length == strlen(str) && !memcmp(s.str, str, s.length);
+}
+
+static bool lex_starts(const LEX_CSTRING &s, const char *prefix)
+{
+  return s.length > strlen(prefix) && !strncmp(s.str, prefix, strlen(prefix));
 }
 
 enum Def_kind { DEF_COLUMN, DEF_INDEX, DEF_CONSTRAINT };
@@ -794,6 +799,9 @@ static bool translate_definition(const char *start, const char *end,
       srid.assign(body.str + kw_srid.length, body.length - kw_srid.length);
       repl= "";
     }
+    else if (kind == DEF_COLUMN && (lex_starts(body, "STORAGE ") ||
+                                    lex_starts(body, "COLUMN_FORMAT ")))
+      repl= "";                     /* NDB only, MariaDB has no such syntax */
     if (repl)
     {
       const char *from= p > start && p[-1] == ' ' ? p - 1 : p;

@@ -51,4 +51,8 @@ SELECT TRIGGER_NAME, SQL_MODE FROM information_schema.TRIGGERS
 INSERT INTO cap.rf (src) VALUES ('2020-01-01 00:00:00.9');
 INSERT INTO cap.rt (src) VALUES ('2020-01-01 00:00:00.9');
 SELECT 'rf', d FROM cap.rf UNION ALL SELECT 'rt', d FROM cap.rt;
+
+--echo # MDEV-43890 mariadb-dump of a MySQL source: a table with a STORAGE or COLUMN_FORMAT column attribute is not restored, ERROR 1064
+SHOW CREATE TABLE cap.cf;
+SELECT * FROM cap.cf;
 DROP DATABASE cap;
