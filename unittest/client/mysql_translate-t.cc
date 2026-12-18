@@ -906,6 +906,41 @@ static void test_create_table()
     "  `t` text,\n"
     "  PRIMARY KEY (`id`)\n"
     ") ENGINE=InnoDB");
+
+  check_table("ENCRYPTION='N' after COMPRESSION",
+    "CREATE TABLE `e5` (\n"
+    "  `a` int DEFAULT NULL\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci "
+    "COMPRESSION='zlib' ENCRYPTION='N' COMMENT='ENCRYPTION=''Y'''",
+    "# WARNING: table option COMPRESSION='zlib' of table `e5` dropped: "
+    "MariaDB has PAGE_COMPRESSED instead\n"
+    "CREATE TABLE `e5` (\n"
+    "  `a` int DEFAULT NULL\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci "
+    "COMMENT='ENCRYPTION=''Y'''");
+
+  check_table("ENCRYPTION='y' of MySQL 5.7",
+    "CREATE TABLE `u` (\n"
+    "  `a` int(11) DEFAULT NULL\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=latin1 ENCRYPTION='y'",
+    "# WARNING: table `u` is encrypted: its restore needs an encryption "
+    "plugin\n"
+    "CREATE TABLE `u` (\n"
+    "  `a` int(11) DEFAULT NULL\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=latin1 ENCRYPTED=YES");
+
+  check_table("ENCRYPTION='N' of a partitioned table",
+    "CREATE TABLE `p` (\n"
+    "  `a` int DEFAULT NULL\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci "
+    "ENCRYPTION='N'\n"
+    "/*!50100 PARTITION BY HASH (`a`)\n"
+    "PARTITIONS 2 */",
+    "CREATE TABLE `p` (\n"
+    "  `a` int DEFAULT NULL\n"
+    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci\n"
+    "/*!50100 PARTITION BY HASH (`a`)\n"
+    "PARTITIONS 2 */");
 }
 
 
