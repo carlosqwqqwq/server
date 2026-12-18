@@ -3,7 +3,7 @@
 --
 --   1. mysql -uroot < mysql_tables_setup.sql   (on MySQL 8.0.23+)
 --   2. ./client/mariadb-dump --plugin-dir=$BUILD/libmariadb -uroot \
---        --skip-dump-date cap g iv ix ixf sr gc ax ck cm cm3 allx plain \
+--        --skip-dump-date cap g iv ix ixf sr gc ng ax ck cm cm3 allx plain \
 --        > mysql_tables_dump.sql
 --   3. Set the "-- Host:" line to "localhost" and commit the dump.
 
@@ -37,6 +37,10 @@ INSERT INTO sr VALUES (1, ST_GeomFromText('POINT(10 20)',4326),
 CREATE TABLE gc (g GEOMETRYCOLLECTION, h GEOMCOLLECTION NOT NULL SRID 0);
 INSERT INTO gc VALUES (ST_GeomFromText('GEOMETRYCOLLECTION(POINT(1 2))'),
   ST_GeomFromText('GEOMETRYCOLLECTION(POINT(3 4))'));
+
+CREATE TABLE ng (id INT PRIMARY KEY, t TEXT, FULLTEXT KEY ft (t) WITH PARSER ngram)
+  ENGINE=InnoDB;
+INSERT INTO ng VALUES (1, 'abc def');
 
 CREATE TABLE ax (p POINT SRID 4269, q POINT SRID 3857);
 INSERT INTO ax VALUES (ST_GeomFromText('POINT(10 20)', 4269),

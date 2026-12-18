@@ -738,6 +738,28 @@ static void test_create_table()
     "  `c` varchar(20) DEFAULT 'geomcollection'\n"
     ") ENGINE=InnoDB");
 
+  check_table("FULLTEXT parsers MariaDB lacks",
+    "CREATE TABLE `ng` (\n"
+    "  `a` text,\n"
+    "  `b` text,\n"
+    "  `c` text,\n"
+    "  FULLTEXT KEY `fa` (`a`) /*!50100 WITH PARSER `ngram` */ ,\n"
+    "  FULLTEXT KEY `fb` (`b`) /*!50100 WITH PARSER \"mecab\" */ ,\n"
+    "  FULLTEXT KEY `fc` (`c`) /*!50100 WITH PARSER `my_parser` */ \n"
+    ") ENGINE=InnoDB",
+    "# WARNING: parser ngram of FULLTEXT index `fa` of table `ng` dropped: "
+    "MariaDB has no such parser\n"
+    "# WARNING: parser mecab of FULLTEXT index `fb` of table `ng` dropped: "
+    "MariaDB has no such parser\n"
+    "CREATE TABLE `ng` (\n"
+    "  `a` text,\n"
+    "  `b` text,\n"
+    "  `c` text,\n"
+    "  FULLTEXT KEY `fa` (`a`),\n"
+    "  FULLTEXT KEY `fb` (`b`),\n"
+    "  FULLTEXT KEY `fc` (`c`) /*!50100 WITH PARSER `my_parser` */\n"
+    ") ENGINE=InnoDB");
+
   check_table("SRID read latitude first",
     "CREATE TABLE `ax` (\n"
     "  `p` point NOT NULL /*!80003 SRID 4326 */,\n"
