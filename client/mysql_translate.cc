@@ -891,6 +891,68 @@ bool mysql_srs_lat_first(const char *definition)
 }
 
 
+static bool eq_nocase(const LEX_CSTRING &s, const char *str)
+{
+  return s.length == strlen(str) &&
+         !my_strnncoll(&my_charset_latin1, (const uchar*) s.str, s.length,
+                       (const uchar*) str, s.length);
+}
+
+/*
+  Append close, the ")" that ends the definitions, and the table options
+  after it, the MySQL ones translated or dropped.
+*/
+static void translate_table_options(const char *close, const char *end,
+                                    const std::string &table, FILE *out,
+                                    DYNAMIC_STRING *res)
+{
+  static const LEX_CSTRING compression= {STRING_WITH_LEN(" COMPRESSION=")};
+  static const LEX_CSTRING encryption= {STRING_WITH_LEN(" ENCRYPTION=")};
+  const LEX_CSTRING *opt= NULL;
+  auto match= [&](const char *p)
+  {
+    for (const LEX_CSTRING *o : {&compression, &encryption})
+      if (!strncmp(p, o->str, o->length))
+      {
+        opt= o;
+        return true;
+      }
+    return false;
+  };
+  const char *cur= close;
+  for (const char *p= close + 1; (p= scan_top_level(p, end, match)); )
+  {
+    const char *q= p + opt->length;
+    const char *q_end= *q == '\'' || *q == '"' ? skip_quoted(q) : q;
+    if (q_end - q < 2 || q_end[-1] != *q)
+    {
+      p= q;
+      continue;
+    }
+    LEX_CSTRING val= {q + 1, size_t(q_end - q) - 2};
+    const char *repl= "";
+    if (opt == &compression)
+    {
+      if (!eq_nocase(val, "none"))
+        dump_warning(out, "WARNING: table option COMPRESSION=%.*s of table %s "
+                     "dropped: MariaDB has PAGE_COMPRESSED instead",
+                     int(q_end - q), q, table.c_str());
+    }
+    else if (eq_nocase(val, "Y"))
+    {
+      /* Fails, rather than restore it plain */
+      dump_warning(out, "WARNING: table %s is encrypted: its restore needs "
+                   "an encryption plugin", table.c_str());
+      repl= " ENCRYPTED=YES";
+    }
+    append_mem(res, cur, size_t(p - cur));
+    append(res, repl);
+    cur= p= q_end;
+  }
+  append(res, cur);
+}
+
+
 void translate_mysql_create_table(const char *create, FILE *out,
                                   DYNAMIC_STRING *res,
                                   bool (*lat_first)(ulong))
@@ -952,24 +1014,5 @@ void translate_mysql_create_table(const char *create, FILE *out,
     defs_end++;
   append_mem(res, defs_end, size_t(close - defs_end));
 
-  static const LEX_CSTRING compression= {STRING_WITH_LEN(" COMPRESSION=")};
-  static const LEX_CSTRING none= {STRING_WITH_LEN("none")};
-  const char *opt= scan_top_level(close + 1, end, [&](const char *p)
-    { return !strncmp(p, compression.str, compression.length); });
-  const char *val= opt ? opt + compression.length : NULL;
-  if (!val || (*val != '\'' && *val != '"'))
-  {
-    append(res, close);
-    return;
-  }
-  const char *val_end= skip_quoted(val);
-  size_t len= size_t(val_end - val) - 2;      /* without the quotes */
-  if (!(len == none.length &&
-        !my_strnncoll(&my_charset_latin1, (const uchar*) val + 1, len,
-                      (const uchar*) none.str, none.length)))
-    dump_warning(out, "WARNING: table option COMPRESSION=%.*s of table %s "
-                 "dropped: MariaDB has PAGE_COMPRESSED instead",
-                 int(val_end - val), val, table.c_str());
-  append_mem(res, close, size_t(opt - close));
-  append(res, val_end);
+  translate_table_options(close, end, table, out, res);
 }
