@@ -327,6 +327,17 @@ explain select * from seq_1_to_10;
 explain select * from seq_1_to_15_step_2 where seq = 5;
 --source include/opt_context_list_tables_ddls.inc
 
+--echo #
+--echo # MDEV-42031: db, table and column names must be quoted in the script
+--echo #
+create table `t;1` (`a)` int, `select` int, unique key(`a)`));
+insert into `t;1` values (1,1),(2,2);
+set optimizer_record_context=ON;
+select * from `t;1` where `a)` = 1;
+--source include/opt_context_list_tables_ddls.inc
+set optimizer_record_context=OFF;
+drop table `t;1`;
+
 --echo # End of 13.1 tests
 
 drop database db1;

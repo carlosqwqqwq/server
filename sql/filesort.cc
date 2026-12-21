@@ -33,6 +33,7 @@
 #include "opt_range.h"                          // SQL_SELECT
 #include "filesort_utils.h"
 #include "sql_select.h"
+#include "sql_show.h"                           // append_identifier
 #include "debug_sync.h"
 #include "sql_queue.h"
 
@@ -3082,8 +3083,14 @@ void format_and_store_row(TABLE *table, const uchar *rec, bool print_names,
       else
         output.append(STRING_WITH_LEN(", "));
 
-      output.append((*pfield)->field_name.str ? field->field_name
-                                              : NULL_clex_str);
+      /* A column name can hold any character, such as a parenthesis */
+      if (field->field_name.str)
+      {
+        DBUG_ASSERT(table->in_use);
+        append_identifier(table->in_use, &output, &field->field_name);
+      }
+      else
+        output.append(NULL_clex_str);
     }
 
     output.append(STRING_WITH_LEN(")"));
