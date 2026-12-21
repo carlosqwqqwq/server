@@ -175,6 +175,12 @@ static int json_index_encode_token(const json_engine_t *je, uchar *tag_out,
         if (er)
           return HA_ERR_BAD_FIELD_VALUE;
         DBUG_ASSERT(std::isfinite(d));
+        /*
+          -0.0 and 0.0 are equal JSON numbers (see json_number_eq() in
+          sql/item_jsonfunc.cc), so they must have the same key
+        */
+        if (d == 0.0)
+          d= 0.0;
 
         /* Store doubles in mem-comparable form */
         change_double_for_sort(d, buf);
